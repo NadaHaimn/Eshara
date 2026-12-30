@@ -1,22 +1,34 @@
-"""Gradio interface for Eshara — Arabic Sign Language Pose Extraction & Gloss-to-Arabic."""
+"""Gradio interface for Eshara — Arabic Sign Language Pose Extraction & Gloss-to-Arabic.
 
-from pathlib import Path
-import os
+ZeroGPU-compatible for Hugging Face Spaces (lazy-imports MediaPipe inside @spaces.GPU).
+"""
 
-import cv2
 import gradio as gr
-import mediapipe as mp
 import numpy as np
 
-mp_pose = mp.solutions.pose
-mp_hands = mp.solutions.hands
-mp_drawing = mp.solutions.drawing_utils
+try:
+    import spaces
+except ImportError:
+    class _SpacesFallback:
+        @staticmethod
+        def GPU(fn=None, **_kwargs):
+            if fn is None:
+                return lambda f: f
+            return fn
+    spaces = _SpacesFallback()
 
 
+@spaces.GPU(duration=30)
 def extract_pose_preview(image_rgb: np.ndarray | None):
     """Run MediaPipe Pose + Hands landmark detection on a sign language frame."""
     if image_rgb is None:
         return None, "Please upload an image frame."
+
+    import mediapipe as mp
+
+    mp_pose = mp.solutions.pose
+    mp_hands = mp.solutions.hands
+    mp_drawing = mp.solutions.drawing_utils
 
     annotated = image_rgb.copy()
     pose_count = 0
